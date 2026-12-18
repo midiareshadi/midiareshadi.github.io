@@ -1,182 +1,231 @@
-# Why Outer-Product Beats Vendor Sparse Libraries by up to 198x for LLM Attention Sparsity
+# Dense matmul beats sparse formats at LLM attention sparsity
 
-I benchmarked three sparse SpMSpM algorithms — inner-product,
-                    outer-product, and Gustavson's algorithm — against vendor-optimized
-                    libraries, namely cuSPARSE on NVIDIA T4 and rocSPARSE on AMD MI300x,
-                    using LLM-realistic top-k attention sparsity. The results surprised me:
-                    all three Triton implementations outperformed the vendor libraries in
-                    every test case, with the outer-product approach achieving up to a
-                    **198× speedup over rocSPARSE**.
+<div class="finding-box">
+<p><strong>Revised November 2026.</strong> I re-examined the benchmark methodology
+and re-ran every measurement on both platforms. The vendor baseline now excludes
+format conversion, and a dense <code>torch.matmul</code> control has been added.
+Both changes materially affect the results reported here. The earlier figures
+remain in the repository history.</p>
+</div>
 
-This post explains what I benchmarked, what I found, and — most
-                    importantly — why outer-product wins.
+Attention score matrices in large language models are mostly zeros. After
+softmax, only a small fraction of token pairs carry real attention weight. This
+is the heavy-hitter pattern described by
+<a href="https://arxiv.org/abs/2306.14048" target="_blank">H2O</a>,
+<a href="https://arxiv.org/abs/2404.14469" target="_blank">SnapKV</a> and
+<a href="https://arxiv.org/abs/2309.17453" target="_blank">StreamingLLM</a>.
 
-## Background
+The obvious move is to stop multiplying the zeros. This post measures whether
+that pays.
 
-Modern LLMs exhibit natural sparsity in their attention score matrices.
-                    After softmax, most attention weights are near-zero — only a small
-                    fraction of token pairs carry significant attention mass. This is the
-                    "heavy hitter" phenomenon observed by <a href="https://arxiv.org/abs/2306.14048" target="_blank">H2O</a>, <a href="https://arxiv.org/abs/2404.14469" target="_blank">SnapKV</a>, and <a href="https://arxiv.org/abs/2309.17453" target="_blank">StreamingLLM</a>.
-                    Exploiting this sparsity requires efficient sparse matrix multiplication
-                    (SpMSpM) kernels.
+The short answer is no. At every sparsity level I tested, up to 99%, an ordinary
+dense matrix multiply is faster than every sparse approach, including my own
+Triton kernels.
 
-The <a href="https://people.csail.mit.edu/sanchez/papers/2021.gamma.asplos.pdf" target="_blank">Zhang et al.</a> analyse inner-product, outer-product,
-                    and Gustavson's algorithms for SpMSpM on hardware accelerators. My work extends this to
-                    GPU hardware using Triton and adds a direct comparison against
-                    vendor-optimised sparse libraries.
+## What I measured
 
-## Experimental Setup
+The operation is SpMSpM (sparse times sparse matrix multiplication). I compared
+six paths.
+
+Three are Triton kernels I wrote: inner-product, outer-product, and Gustavson's
+algorithm. These are the three dataflows analysed for hardware accelerators by
+<a href="https://people.csail.mit.edu/sanchez/papers/2021.gamma.asplos.pdf" target="_blank">Zhang et al.</a>;
+this is their comparison moved onto a graphics processing unit.
+
+Two are the vendor sparse library — cuSPARSE on NVIDIA, rocSPARSE on AMD —
+measured two different ways, explained below.
+
+One is `torch.matmul`, the dense control.
+
+| Path | What it does |
+| --- | --- |
+| `vendor_prepared` | the sparse library call alone, inputs already in CSR |
+| `vendor_full` | convert inputs to CSR, multiply, convert result back to dense |
+| `dense_matmul` | `torch.matmul`, no sparsity exploited |
+| `outer_product` | C += Σ A[:,k] × B[k,:], dense tiling with `tl.dot` |
+| `inner_product` | C[i,j] = dot(A[i,:], B[:,j]), A in CSR |
+| `gustavson` | C[i,:] += A[i,k] × B[k,:], A in CSR |
+
+Six attention shapes from LLaMA 1-7B — Q×K<sup>T</sup> and scores×V at
+sequence lengths 512, 1024 and 2048. Sparsity is top-k per row at 70%, 90%,
+95%, 98% and 99%.
 
 ### Hardware
 
-| Hardware | Architecture | Memory | Peak BW |
+| Hardware | Architecture | Memory | Peak bandwidth |
 | --- | --- | --- | --- |
 | NVIDIA T4 | Turing, Tensor Cores | 16GB GDDR6 | 300 GB/s |
-| AMD MI300x | CDNA3, Matrix Cores | 192GB HBM3 | 5,300 GB/s |
+| AMD MI300X | CDNA3, Matrix Cores | 192GB HBM3 | 5,300 GB/s |
 
-### Workloads
+Software differs between the two, which is worth noting when comparing across
+them: T4 ran torch 2.14.1 with triton 3.8.0 on CUDA 13.0, MI300X ran torch
+2.11.0 with triton 3.6.0 on ROCm 7.2.
 
-6 attention score matrix shapes from LLaMA 1-7B — Q×K<sup>T</sup>
-                    and scores×V at sequence lengths 512, 1024, and 2048. Sparsity
-                    levels: 70%, 90%, 95% (top-k per row, LLM-realistic).
+### Timing
 
-### Algorithms
+Timing uses CUDA events rather than `time.perf_counter()`. Each point is
+measured five times at fifty iterations, and I record the median along with the
+spread between the fastest and slowest run. Colab T4 instances are shared and
+they throttle, so a single measurement is not trustworthy on that platform.
 
-| Algorithm | Strategy | Format |
+## Two baselines for the vendor, not one
+
+A sparse library needs its inputs in a sparse format. The usual one is CSR
+(Compressed Sparse Row). Getting there from a dense tensor costs something, and
+so does converting the result back.
+
+Whether those costs belong in the measurement depends on the question. If you
+are asking "should I convert my dense data to sparse for this one operation",
+they do. If you are asking "how fast is this library", they do not, because a
+real pipeline keeps its data in sparse form and pays the conversion once or
+never.
+
+The second question is the one this benchmark is asking, so `vendor_prepared`
+is the baseline used throughout. But the gap between the two is large enough to
+be worth showing.
+
+FIGURE_VENDOR_DECOMPOSITION
+
+The two platforms spend their time in different places. On T4, the cuSPARSE call
+itself is 86% of the total — the library is genuinely the bottleneck. On
+MI300X, rocSPARSE is fast, and 73% of the time goes to converting the sparse
+result back to dense.
+
+This has a consequence worth stating directly. Measured fairly, rocSPARSE runs
+this workload about five times faster than cuSPARSE. At the largest shape and
+70% sparsity, `vendor_prepared` is 1,338 microseconds on MI300X against 34,918
+on T4.
+
+## Result: dense wins everywhere
+
+FIGURE_FAIR_LATENCY
+
+Sixty measured points — six shapes, five sparsity levels, two platforms.
+`torch.matmul` is the fastest path in all sixty.
+
+FIGURE_DENSE_VS_OUTER
+
+The margin over my best Triton kernel runs from 1.3x to 3.7x.
+
+The reason is structural, and it is the thing I would most want a reader to take
+from this post. My outer-product kernel does not test for zeros. It walks every
+tile of the k dimension and calls `tl.dot()` on all of them, multiplying the
+zeros along with everything else. It performs the full dense computation.
+
+That makes it a dense kernel competing against cuBLAS and rocBLAS, not a sparse
+kernel competing against cuSPARSE. Written that way, the result is the expected
+one: a hand-written Triton kernel does not beat fifteen years of vendor tuning
+on the same instruction.
+
+The sparse paths that do skip zeros — inner-product and Gustavson — lose for a
+different reason. They gather rows of B indexed by the sparse column indices of
+A. Those gathers are irregular, they do not coalesce, and they cannot feed the
+tensor cores efficiently. The arithmetic saved does not cover the memory cost.
+
+## Result: the advantage shrinks as sparsity rises
+
+| Sparsity | Mean outer-product speedup over `vendor_prepared`, T4 | MI300X |
 | --- | --- | --- |
-| Vendor | cuSPARSE / rocSPARSE | CSR |
-| Inner-product | C[i,j] = dot(A[i,:], B[:,j]) | A: CSR, B: dense |
-| Outer-product | C += Σ A[:,k] × B[k,:] | dense tiling + tl.dot |
-| Gustavson | C[i,:] += A[i,k] * B[k,:] | A: CSR, B: dense |
+| 70% | 41.8x | 21.3x |
+| 90% | 9.6x | 13.8x |
+| 95% | 5.5x | 11.9x |
+| 98% | 4.5x | 10.8x |
+| 99% | 4.3x | 7.8x |
 
-## Results
+The mechanism is simple. As sparsity rises, the vendor library has fewer
+non-zeros to process and gets faster. The outer-product kernel does the full
+dense computation regardless, so its time barely moves. The gap closes from one
+end only.
 
-### Algorithm comparison
+This also means the crossover — the sparsity at which skipping zeros starts to
+pay — is not in this range. At 99% sparsity, with one non-zero value in a
+hundred, dense still wins on both platforms. Wherever the crossover is, it is
+past the point where attention sparsity lives.
 
-<div class="finding-box">
-<p>Outer-product wins <strong>36/36 cases</strong> on both T4 and MI300x.
-                    All three Triton algorithms beat vendor on <strong>54/54 cases</strong>.
-                    Maximum speedup: <strong>198x over rocSPARSE</strong> on MI300x at 70% sparsity.</p>
-</div>
+## Among the sparse approaches, outer-product still wins
 
-FIGURE_SPARSE_WINNER_HEATMAP
+Setting the dense control aside and comparing only the sparse paths, the ranking
+from the original analysis holds.
 
-FIGURE_FIG2_SPEEDUP_VS_VENDOR
+Outer-product beats `vendor_prepared` in 30 of 30 points on both platforms.
+Inner-product and Gustavson beat it in 21 and 23 of 30 on T4, and 30 and 28 of
+30 on MI300X.
 
-### Sparsity sensitivity
+So the dataflow comparison is intact: for this access pattern, an outer-product
+formulation maps onto a graphics processing unit better than a gather-based one.
+The GAMMA paper found Gustavson ahead of inner-product on tensor accelerators;
+on a graphics processing unit the two are within a few percent of each other,
+and outer-product is ahead of both.
 
-Higher sparsity narrows the advantage. At 70% sparsity,
-                    outer-product achieves a mean 73x speedup over vendor. At 95%,
-                    that falls to 15x — still substantial.
+That is a real finding about dataflow. It is not a finding about how to compute
+sparse attention quickly, because the thing that computes it quickly is
+`torch.matmul`.
 
-| Sparsity | T4 mean speedup | MI300x mean speedup |
-| --- | --- | --- |
-| 70% | 73.5x | 70.2x |
-| 90% | 24.2x | 32.1x |
-| 95% | 15.3x | 24.9x |
+## Limitations
 
-### GPU reverses the CPU algorithm ranking
+**The shapes are too small to saturate MI300X.** `dense_matmul` takes 15 to 17
+microseconds on every shape I tested, from 512x128x512 up to 2048x2048x128. That
+is a sixteenfold range in arithmetic at roughly constant time, which means
+kernel launch latency dominates, not compute. The dense-wins result holds for
+shapes of this size — which is the regime attention actually runs in — but I
+cannot extend it to larger matrices from this data.
 
-The GAMMA paper found Gustavson outperforms inner-product on tensor accelerators.
-                    On GPU, the two are essentially identical — within 3% of each other
-                    on both T4 and MI300x. Outer-product dominates both on GPU.
+**The Triton kernels are not tuned.** Block sizes are hardcoded at
+`BLOCK_M, BLOCK_N, BLOCK_K = 64, 64, 32` with no autotuning and no per-platform
+adjustment. An untuned kernel losing to cuBLAS is a weaker result than a tuned
+one losing. The gap would narrow with tuning. Whether it would close is an open
+question, and the fact that the same block sizes were used on both Turing and
+CDNA3 makes it more open still.
 
-## Why Outer-Product Wins
+**No bandwidth analysis.** An earlier version of this post reported achieved
+memory bandwidth per algorithm. Those figures were derived from timings that
+included format conversion, so they are not recoverable from the corrected data
+and are withdrawn rather than updated. Redoing them properly needs another run.
 
-The performance gap is explained by memory bandwidth utilization.
-                    I measured achieved memory bandwidth for each algorithm:
+**Top-k row sparsity is one pattern.** Real attention sparsity has structure —
+sinks, locality, head-dependent behaviour — that a uniform top-k mask does not
+reproduce. A format that exploits that structure might do better than the
+general-purpose CSR path measured here.
 
-FIGURE_FIG6_BANDWIDTH_UTILIZATION
+## What I take from this
 
-<table>
-<tr><th>Algorithm</th><th>T4 (300 GB/s peak)</th><th>MI300x (5300 GB/s peak)</th></tr>
-<tr><td>outer_product</td><td class="highlight">52.5 GB/s (17.5%)</td><td class="highlight">272 GB/s (5.1%)</td></tr>
-<tr><td>inner_product</td><td>16.0 GB/s (5.3%)</td><td>40.6 GB/s (0.8%)</td></tr>
-<tr><td>gustavson</td><td>16.6 GB/s (5.5%)</td><td>39.6 GB/s (0.7%)</td></tr>
-<tr><td>vendor</td><td>1.4 GB/s (0.5%)</td><td>3.6 GB/s (0.1%)</td></tr>
-</table>
+The data is sparse, but not sparse enough, and not arranged in a way these
+formats exploit. Within that range, the arithmetic saved by skipping zeros does
+not cover what it costs to find them.
 
-The reason is algorithmic. Outer-product processes the computation as:
-
-```
-C += sum_k outer(A[:,k], B[k,:])  # rank-1 updates via tl.dot()
-```
-
-This maps directly to `tl.dot()` in Triton, which compiles
-                    to Tensor Core (NVIDIA) or Matrix Core (AMD) operations. The memory
-                    access pattern is regular and coalesced — tiles of A and B are loaded
-                    sequentially, accumulated into the output.
-
-Inner-product and Gustavson both require gather operations — loading
-                    specific rows of B indexed by sparse column indices of A. This produces
-                    scattered memory loads that cannot leverage Tensor Cores efficiently,
-                    resulting in 3-7x lower bandwidth utilization.
-
-Vendor libraries (cuSPARSE/rocSPARSE) use CSR format and process only
-                    non-zeros — but cannot utilize Tensor Cores for sparse operations,
-                    achieving less than 1% of peak bandwidth.
-
-<div class="finding-box">
-<p><strong>Key insight:</strong> For top-k attention sparsity, outer-product's
-                    regular tiling pattern enables Tensor Core utilization — achieving 3-7x
-                    higher memory bandwidth than gather-based algorithms and 38-76x higher
-                    than vendor CSR kernels.</p>
-</div>
-
-### MI300x: compute-bound, not memory-bound
-
-On MI300x, outer-product achieves 272 GB/s against a 5,300 GB/s peak
-                    — only 5.1% utilization. This doesn't mean the kernel is inefficient.
-                    It means the kernel is *compute-bound* (Tensor Core limited),
-                    not memory-bound. MI300x's HBM3 bandwidth is so large that it feeds
-                    the Tensor Cores faster than they can consume data — the bottleneck
-                    shifts from memory to compute. This is why MI300x achieves even larger
-                    speedups than T4 for outer-product.
-
-## Dense Dataflow: a Separate Finding
-
-I also benchmarked Weight Stationary (WS), Input Stationary (IS),
-                    and Output Stationary (OS) dataflow strategies for dense matmul across
-                    13 LLaMA 1-7B shapes.
-
-FIGURE_DENSE_WINNER_HEATMAP
-
-<div class="finding-box">
-<p>Dataflow choice is hardware-dependent. IS wins on MI300x for all shapes —
-                    HBM3 bandwidth absorbs dataflow differences. WS wins on T4 for 11/13 shapes —
-                    bandwidth constraints make weight reuse critical. OS is consistently worst
-                    (3.3x penalty on T4, 1.26x on MI300x).</p>
-</div>
+The broader point is about method rather than kernels. A benchmark that compares
+several variants of one approach against each other will always produce a
+ranking, and the winner will always look good. It tells you nothing about
+whether the approach was worth taking. That requires a control from outside the
+family being tested, and in this case the control was four lines of code and it
+changed the answer.
 
 ## Code
 
-All kernels, benchmark scripts, results, and analysis are available at:
-                    <a href="https://github.com/midiareshadi/dataflow-bench" target="_blank">github.com/midiareshadi/dataflow-bench</a>
+All kernels, the benchmark, and the raw results:
+<a href="https://github.com/midiareshadi/dataflow-bench" target="_blank">github.com/midiareshadi/dataflow-bench</a>
 
 ```
 git clone https://github.com/midiareshadi/dataflow-bench.git
 cd dataflow-bench
 pip install torch triton pandas numpy matplotlib
 
-# Dense dataflow benchmark
-python3 dense/benchmark_t4.py
+python3 sparse/benchmark_fair.py
 
-# Sparse SpMSpM benchmark
-python3 sparse/benchmark_t4.py
-
-# Bandwidth utilization analysis
-python3 sparse/analysis/roofline.py
+# results as published:
+#   sparse/results/fair_results_t4.csv
+#   sparse/results/fair_results_mi300x.csv
 ```
 
 ## References
 
 - Gamma: Leveraging Gustavson's Algorithm to Accelerate Sparse Matrix Multiplication:
-                        <a href="https://people.csail.mit.edu/sanchez/papers/2021.gamma.asplos.pdf" target="_blank">Zhang et al., ASPLOS 2021</a>
+  <a href="https://people.csail.mit.edu/sanchez/papers/2021.gamma.asplos.pdf" target="_blank">Zhang et al., ASPLOS 2021</a>
 - H2O: Heavy-Hitter Oracle for Efficient Generative Inference of Large Language Models:
-                        <a href="https://arxiv.org/abs/2306.14048" target="_blank">Zhang et al., 2023</a>
+  <a href="https://arxiv.org/abs/2306.14048" target="_blank">Zhang et al., 2023</a>
 - SnapKV: LLM Knows What You are Looking for Before Generation:
-                        <a href="https://arxiv.org/abs/2404.14469" target="_blank">Li et al., 2024</a>
+  <a href="https://arxiv.org/abs/2404.14469" target="_blank">Li et al., 2024</a>
 - StreamingLLM — Efficient streaming with attention sinks:
-                        <a href="https://arxiv.org/abs/2309.17453" target="_blank">Xiao et al., 2023</a>
+  <a href="https://arxiv.org/abs/2309.17453" target="_blank">Xiao et al., 2023</a>
 - Triton:
-                        <a href="https://github.com/openai/triton" target="_blank">github.com/openai/triton</a>
+  <a href="https://github.com/openai/triton" target="_blank">github.com/openai/triton</a>

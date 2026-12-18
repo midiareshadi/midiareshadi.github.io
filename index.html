@@ -14,9 +14,9 @@
     <link rel="alternate" type="application/rss+xml" title="Midia Reshadi" href="https://midiareshadi.github.io/feed.xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="css/style.css?v=13">
+    <link rel="stylesheet" href="css/style.css?v=14">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Comic+Neue:wght@700&display=swap" rel="stylesheet">
-    <script defer src="js/site.js?v=13"></script>
+    <script defer src="js/site.js?v=14"></script>
 </head>
 <body class="home">
     <button id="floating-toggle" onclick="toggleSidebar()" title="Show sidebar">
@@ -186,13 +186,13 @@
                 </div>
             </li>
             <li class="post-item">
-                <p class="post-date">May 2026</p>
+                <p class="post-date">May 2026 · revised Nov 2026</p>
                 <p class="post-title">
                     <a href="/blog/spmm-benchmark/">
-                        Why Outer-Product Beats Vendor Sparse Libraries by up to 198x for LLM Attention Sparsity
+                        Dense matmul beats sparse formats at LLM attention sparsity
                     </a>
                 </p>
-                <p class="post-desc">Benchmarking dense dataflow strategies and sparse SpMSpM algorithms on NVIDIA T4 and AMD MI300x — 222 data points, 7 figures.</p>
+                <p class="post-desc">Re-measured SpMSpM on NVIDIA T4 and AMD MI300x with a fair vendor baseline and a dense control. Across 60 points, torch.matmul wins every one.</p>
                 <div class="post-tags">
                     <span class="tag">Triton</span>
                     <span class="tag">SpMSpM</span>

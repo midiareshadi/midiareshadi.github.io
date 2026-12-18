@@ -6,3 +6,4 @@ _drafts/
 
 # Python bytecode
 __pycache__/
+Claude outputs/

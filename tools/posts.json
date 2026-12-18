@@ -5,7 +5,7 @@
     "tagline": "GPU kernel performance, measured",
     "description": "Independent GPU kernel research. Benchmarks and low-level analysis on NVIDIA and AMD hardware, including the experiments that reject my own hypotheses.",
     "author": "Midia Reshadi",
-    "asset_version": 13,
+    "asset_version": 14,
     "intro": {
       "text": "I benchmark GPU kernels and write up what the measurements actually show. The posts here are experiments on real hardware, including NVIDIA L4 and T4 and AMD MI300X, down to the PTX, SASS, and hardware-counter level.",
       "figure": {
@@ -44,41 +44,35 @@
   "posts": [
     {
       "slug": "spmm-benchmark",
-      "title": "Why Outer-Product Beats Vendor Sparse Libraries by up to 198x for LLM Attention Sparsity",
-      "date_label": "May 2026",
+      "title": "Dense matmul beats sparse formats at LLM attention sparsity",
+      "date_label": "May 2026 \u00b7 revised Nov 2026",
       "published": "2026-05-01",
-      "description": "Benchmarking dense dataflow strategies and sparse SpMSpM algorithms on NVIDIA T4 and AMD MI300x \u2014 222 data points, 7 figures.",
+      "description": "Re-measured SpMSpM on NVIDIA T4 and AMD MI300x with a fair vendor baseline and a dense control. Across 60 points, torch.matmul wins every one.",
       "tags": [
         "Triton",
         "SpMSpM",
         "MI300x",
         "LLM"
       ],
-      "read_minutes": 8,
+      "read_minutes": 9,
       "figures": [
         {
-          "placeholder": "FIGURE_SPARSE_WINNER_HEATMAP",
-          "src": "sparse_winner_heatmap.png",
-          "caption": "Winning algorithm across all shapes, sparsity levels, and hardware.\n                        Outer-product wins every single case.",
-          "alt": "Winning algorithm heatmap across hardware and sparsity levels"
+          "placeholder": "FIGURE_VENDOR_DECOMPOSITION",
+          "src": "vendor_decomposition.png",
+          "caption": "Where the vendor path spends its time when format conversion is timed alongside the library call. On T4 the cuSPARSE call dominates; on MI300X most of the time is converting the result back to dense.",
+          "alt": "Stacked bar showing convert, library call and densify shares of the vendor path"
         },
         {
-          "placeholder": "FIGURE_FIG2_SPEEDUP_VS_VENDOR",
-          "src": "fig2_speedup_vs_vendor.png",
-          "caption": "Speedup vs vendor baseline at 90% sparsity.\n                        Outer-product achieves 20-40x speedup across all shapes.",
-          "alt": "Speedup vs vendor baseline at 90% sparsity"
+          "placeholder": "FIGURE_FAIR_LATENCY",
+          "src": "fair_latency_by_sparsity.png",
+          "caption": "Median latency of all four paths at the 2048x128x2048 attention score shape, log scale. Dense torch.matmul is lowest at every sparsity level on both platforms.",
+          "alt": "Latency against sparsity for four paths on T4 and MI300X, log scale"
         },
         {
-          "placeholder": "FIGURE_FIG6_BANDWIDTH_UTILIZATION",
-          "src": "fig6_bandwidth_utilization.png",
-          "caption": "Mean achieved memory bandwidth per algorithm.\n                        Outer-product achieves 3.3x higher bandwidth than inner/Gustavson on T4,\n                        and 6.7x higher on MI300x.",
-          "alt": "Memory bandwidth utilization per algorithm"
-        },
-        {
-          "placeholder": "FIGURE_DENSE_WINNER_HEATMAP",
-          "src": "dense_winner_heatmap.png",
-          "caption": "Winning dataflow strategy per hardware and shape.\n                        IS wins on MI300x (13/13), WS wins on T4 (11/13).",
-          "alt": "Winning dataflow strategy heatmap"
+          "placeholder": "FIGURE_DENSE_VS_OUTER",
+          "src": "dense_vs_outer_heatmap.png",
+          "caption": "How many times faster dense torch.matmul is than the outer-product kernel, across all 60 measured points. On MI300X the 1.5-1.8x values reflect shapes too small to saturate the device; see Limitations.",
+          "alt": "Heatmap of dense speedup over outer-product across shapes and sparsity levels"
         }
       ],
       "links": [

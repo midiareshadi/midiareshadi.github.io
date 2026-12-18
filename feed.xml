@@ -5,7 +5,7 @@
     <link>https://midiareshadi.github.io/</link>
     <description>Independent GPU kernel research. Benchmarks and low-level analysis on NVIDIA and AMD hardware, including the experiments that reject my own hypotheses.</description>
     <language>en</language>
-    <lastBuildDate>Thu, 12 Nov 2026 18:18:08 +0000</lastBuildDate>
+    <lastBuildDate>Tue, 17 Nov 2026 19:19:10 +0000</lastBuildDate>
     <atom:link href="https://midiareshadi.github.io/feed.xml" rel="self" type="application/rss+xml"/>
     <item>
       <title>FP8 on Ada with cuda-oxide, checked on real silicon</title>
@@ -96,11 +96,11 @@
       <category>Triton</category>
     </item>
     <item>
-      <title>Why Outer-Product Beats Vendor Sparse Libraries by up to 198x for LLM Attention Sparsity</title>
+      <title>Dense matmul beats sparse formats at LLM attention sparsity</title>
       <link>https://midiareshadi.github.io/blog/spmm-benchmark/</link>
       <guid isPermaLink="true">https://midiareshadi.github.io/blog/spmm-benchmark/</guid>
       <pubDate>Fri, 01 May 2026 00:00:00 +0000</pubDate>
-      <description>Benchmarking dense dataflow strategies and sparse SpMSpM algorithms on NVIDIA T4 and AMD MI300x — 222 data points, 7 figures.</description>
+      <description>Re-measured SpMSpM on NVIDIA T4 and AMD MI300x with a fair vendor baseline and a dense control. Across 60 points, torch.matmul wins every one.</description>
       <category>Triton</category>
       <category>SpMSpM</category>
       <category>MI300x</category>
