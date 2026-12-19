@@ -14,9 +14,9 @@
     <link rel="alternate" type="application/rss+xml" title="Midia Reshadi" href="https://midiareshadi.github.io/feed.xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="../../css/style.css?v=14">
+    <link rel="stylesheet" href="../../css/style.css?v=16">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Comic+Neue:wght@700&display=swap" rel="stylesheet">
-    <script defer src="../../js/site.js?v=14"></script>
+    <script defer src="../../js/site.js?v=16"></script>
 </head>
 <body>
     <button id="floating-toggle" onclick="toggleSidebar()" title="Show sidebar">
@@ -75,7 +75,7 @@ well below what the post's three measured implementations achieve.
 The caveats section explains why we don't treat this as a benchmark of
 TileLang.</p>
 <div class="figure">
-    <img src="../../assets/figures/throughput_vs_seqlen.png" alt="Attention forward-pass throughput vs sequence length on MI300X, faceted by head dimension">
+    <img src="../../assets/figures/throughput_vs_seqlen.png?v=16" alt="Attention forward-pass throughput vs sequence length on MI300X, faceted by head dimension">
     <p class="figure-caption">Throughput across the shape grid. Three implementations, five sequence lengths, two head dimensions. AITER leads at every cell; SDPA tracks the Triton baseline closely.</p>
 </div>
 <p>The interesting part isn't the ranking — that part was expected — but
@@ -276,7 +276,7 @@ cores sit idle. So the question that actually matters for an
 attention kernel isn't "how many waves are resident" but "what fraction
 of the time are the matrix cores doing work." That's MFMA utilization.</p>
 <div class="figure">
-    <img src="../../assets/figures/mfma_util_vs_seqlen.png" alt="MFMA matrix-core utilization vs sequence length on MI300X, faceted by head dimension">
+    <img src="../../assets/figures/mfma_util_vs_seqlen.png?v=16" alt="MFMA matrix-core utilization vs sequence length on MI300X, faceted by head dimension">
     <p class="figure-caption">Matrix-core utilization across the same grid. AITER's 72% at head_dim=128, N=16384 sits more than twice as high as the Triton-lineage kernels' 33–34% plateau.</p>
 </div>
 <p>Here the picture snaps into focus. AITER climbs to 72% MFMA utilization
@@ -292,7 +292,7 @@ sweep — all three implementations, all ten shapes — with throughput
 against MFMA utilization, and the points fall along a single rising
 band.</p>
 <div class="figure">
-    <img src="../../assets/figures/throughput_vs_mfma.png" alt="Throughput versus MFMA utilization scatter across all 30 measured cells">
+    <img src="../../assets/figures/throughput_vs_mfma.png?v=16" alt="Throughput versus MFMA utilization scatter across all 30 measured cells">
     <p class="figure-caption">Throughput plotted against MFMA utilization for every (implementation, shape) cell. Points fall along a single rising band: high utilization means high throughput, across implementations and across shapes.</p>
 </div>
 <p>Throughput is a function of how busy you keep the matrix cores. AITER's

@@ -14,9 +14,9 @@
     <link rel="alternate" type="application/rss+xml" title="Midia Reshadi" href="https://midiareshadi.github.io/feed.xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="../../css/style.css?v=14">
+    <link rel="stylesheet" href="../../css/style.css?v=16">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Comic+Neue:wght@700&display=swap" rel="stylesheet">
-    <script defer src="../../js/site.js?v=14"></script>
+    <script defer src="../../js/site.js?v=16"></script>
 </head>
 <body>
     <button id="floating-toggle" onclick="toggleSidebar()" title="Show sidebar">
@@ -95,7 +95,7 @@
 </ul>
 <p>Here is the key idea, said simply: the GPU works on 32-bit numbers natively. A compare or a shift on a 64-bit number costs <strong>two</strong> instructions instead of one — one for the lower half, one for the upper half. So a loop that does its counting in 64-bit pays roughly double for every compare and shift.</p>
 <div class="figure">
-    <img src="../../assets/figures/rg-loop-diff.svg" alt="The reduction tree loop instruction by instruction: nvcc 10 instructions, rust-cuda 13, with the three extras highlighted as upper halves of 64-bit operations">
+    <img src="../../assets/figures/rg-loop-diff.svg?v=16" alt="The reduction tree loop instruction by instruction: nvcc 10 instructions, rust-cuda 13, with the three extras highlighted as upper halves of 64-bit operations">
     <p class="figure-caption">One round of the tree loop, instruction by instruction. The three extras in rust-cuda (orange) are the upper halves of 64-bit operations: a compare, a shift, and the loop test. The listing is simplified for readability; order and pairing follow the committed SASS.</p>
 </div>
 <p>I checked the other two compilers as a cross-check. cuda-oxide (the other Rust compiler) had the same extra 64-bit instructions in its loop. clang and nvcc (the two C++ compilers) had <strong>zero</strong> 64-bit operations in the whole kernel.</p>
@@ -125,7 +125,7 @@ while s &gt; 0 { ... s &gt;&gt;= 1; }
 <li>Total SASS instructions: both Rust versions went from 56 to <strong>48 — exact parity with nvcc</strong>. The entire instruction-count difference between the Rust and C++ reductions was the 64-bit index math. Nothing else.</li>
 </ul>
 <div class="figure">
-    <img src="../../assets/figures/rg-sass-counts.svg" alt="SASS instruction totals before and after: 48/48/56/56 becomes 48/48/48/48">
+    <img src="../../assets/figures/rg-sass-counts.svg?v=16" alt="SASS instruction totals before and after: 48/48/56/56 becomes 48/48/48/48">
     <p class="figure-caption">Whole-kernel SASS instruction counts. The C++ versions are unchanged between the two groups; only the Rust loop index changed. After the change: exact parity, 48 across the board.</p>
 </div>
 <p><strong>The runtime (L4, clock locked at 2040 MHz, 50 rounds × 200 repeats):</strong></p>
@@ -167,7 +167,7 @@ while s &gt; 0 { ... s &gt;&gt;= 1; }
 </table>
 <p>The C++ rows compile the same source code both times — their small movement is the normal run-to-run noise, a few microseconds. The Rust improvement (15 to 22 microseconds) is far above that noise.</p>
 <div class="figure">
-    <img src="../../assets/figures/rg-runtime.svg" alt="Runtime bars before and after: Rust versions go from last to first">
+    <img src="../../assets/figures/rg-runtime.svg?v=16" alt="Runtime bars before and after: Rust versions go from last to first">
     <p class="figure-caption">Median time per launch, before and after. Note: the axis starts at 310 µs to make the small gap visible. Before the change, both Rust versions are last; after it, both are first — within the run-to-run noise of nvcc, so the honest statement is "the gap is gone", not "Rust is now faster".</p>
 </div>
 <p>The gap is gone. With a 32-bit loop counter, both Rust versions run at nvcc's speed. I repeated the measurement in several independent sessions, with machine restarts in between; the ordering was the same every time.</p>

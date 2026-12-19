@@ -14,9 +14,9 @@
     <link rel="alternate" type="application/rss+xml" title="Midia Reshadi" href="https://midiareshadi.github.io/feed.xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="../../css/style.css?v=14">
+    <link rel="stylesheet" href="../../css/style.css?v=16">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Comic+Neue:wght@700&display=swap" rel="stylesheet">
-    <script defer src="../../js/site.js?v=14"></script>
+    <script defer src="../../js/site.js?v=16"></script>
 </head>
 <body>
     <button id="floating-toggle" onclick="toggleSidebar()" title="Show sidebar">
@@ -126,7 +126,7 @@
 </table>
 <p>cuda-oxide and clang share the <em>same upstream LLVM 21 backend</em> (I pinned <code>clang-21</code> to match cuda-oxide's <code>llc-21</code>), so comparing them isolates the <strong>language</strong>. clang vs nvcc holds the language fixed and isolates the <strong>backend</strong>, as a baseline I can subtract out. The cuda-oxide-vs-clang pair is the one that actually answers "what does Rust cost."</p>
 <div class="figure">
-    <img src="../../assets/figures/fig-pipeline.svg" alt="Three compile paths: cuda-oxide, clang, and nvcc, and the backends they share">
+    <img src="../../assets/figures/fig-pipeline.svg?v=16" alt="Three compile paths: cuda-oxide, clang, and nvcc, and the backends they share">
     <p class="figure-caption">The three compile paths. cuda-oxide and clang share the upstream LLVM 21 backend, so comparing them isolates the language; clang and nvcc share the language but differ in the backend.</p>
 </div>
 <p>I diff at two levels. cuda-oxide writes textual LLVM IR before invoking <code>llc</code>, and clang emits IR with <code>-emit-llvm</code>, so I can compare the IR <em>before</em> the shared backend runs — that's where Rust-specific artifacts (panic paths, address-space handling) live. Then I compare the final PTX and SASS. nvcc's NVVM IR isn't dumpable, so the IR-level diff is cuda-oxide vs clang only; PTX/SASS is all three.</p>
@@ -337,7 +337,7 @@ pub fn vecadd(a: &amp;[f32], b: &amp;[f32], mut c: DisjointSlice&lt;f32&gt;) {
 </table>
 <p>On a real kernel, cuda-oxide reaches <strong>PTX parity</strong> — 47 instructions to clang's 49, with <em>fewer</em> registers, no stack frame, and identical shared-memory use. The 2.5× gap from the trivial kernels is gone, because the fixed prologue is now a small share of a kernel that actually does something. So the overhead from the earlier sections is best read as a constant, not a multiplier: it dominates tiny memory-bound kernels and disappears into real ones.</p>
 <div class="figure">
-    <img src="../../assets/figures/fig-amortization.svg" alt="PTX instruction count per kernel for cuda-oxide, clang, and nvcc">
+    <img src="../../assets/figures/fig-amortization.svg?v=16" alt="PTX instruction count per kernel for cuda-oxide, clang, and nvcc">
     <p class="figure-caption">PTX instruction count per kernel. cuda-oxide is ~2.5x on the tiny kernels but reaches parity with nvcc on the reduction, where the kernel's own work dominates the fixed prologue.</p>
 </div>
 <p>Two honest qualifications. First — and this is the one that matters for the claim — the amortization does not depend on dropping safety. The prologue is the same fixed size it was on vecadd; it shrinks only <em>relative to the kernel</em>, because the reduction's own work (the loop, the shared-memory tree, the barrier) now dominates the instruction count. That is the general result. Separately, this particular kernel also happens to skip the per-element write check, because it uses cuda-oxide's <em>unchecked</em> operations — shared-memory indexing, and <code>get_unchecked_mut</code> for the block-indexed write, rather than the checked <code>DisjointSlice</code> path. So the skipped check is a bonus specific to this kernel, not the cause of the parity. Second, parity is a PTX-level result; in SASS, cuda-oxide is still ~17% heavier (56 vs 48), because the residual generic addressing survives into machine code even when the instruction count matches. Which raises the question this whole static exercise has been circling: does any of it actually cost speed?</p>
@@ -380,7 +380,7 @@ pub fn vecadd(a: &amp;[f32], b: &amp;[f32], mut c: DisjointSlice&lt;f32&gt;) {
 </table>
 <p>On the two memory-bound kernels, the three compilers are <strong>identical</strong> — within 0.3% on vecadd, within 0.01% on gather. vecadd runs at 83% of the L4's peak bandwidth; gather is limited by the latency of its scattered reads. In both cases the kernel spends its time waiting on memory, and the GPU has plenty of idle cycles to absorb cuda-oxide's extra instructions. So the 2.5× static overhead costs, in wall-clock terms, <strong>nothing</strong>.</p>
 <div class="figure">
-    <img src="../../assets/figures/fig-runtime.svg" alt="cuda-oxide relative to nvcc: large static PTX overhead, near-zero runtime cost">
+    <img src="../../assets/figures/fig-runtime.svg?v=16" alt="cuda-oxide relative to nvcc: large static PTX overhead, near-zero runtime cost">
     <p class="figure-caption">cuda-oxide relative to nvcc. The 2.46x static PTX overhead on vecadd and gather costs essentially nothing at runtime; the only measurable cost is the reduction's few percent, where the PTX is already at parity.</p>
 </div>
 <p>The reduction is the one case where the overhead is <em>not</em> fully hidden. cuda-oxide is the slowest and nvcc the fastest, by a few percent. This is the kernel with real compute — a shared-memory tree reduction — so it isn't purely bandwidth-bound (a profile puts it around 80% of the shared-memory pipeline's throughput), and the extra instructions have somewhere to bite. The direction matches the static data: cuda-oxide carried ~17% more SASS, and here it pays a small fraction of that back in time.</p>

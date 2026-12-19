@@ -14,9 +14,9 @@
     <link rel="alternate" type="application/rss+xml" title="Midia Reshadi" href="https://midiareshadi.github.io/feed.xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="../../css/style.css?v=14">
+    <link rel="stylesheet" href="../../css/style.css?v=16">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Comic+Neue:wght@700&display=swap" rel="stylesheet">
-    <script defer src="../../js/site.js?v=14"></script>
+    <script defer src="../../js/site.js?v=16"></script>
 </head>
 <body>
     <button id="floating-toggle" onclick="toggleSidebar()" title="Show sidebar">
@@ -174,7 +174,7 @@ never.</p>
 is the baseline used throughout. But the gap between the two is large enough to
 be worth showing.</p>
 <div class="figure">
-    <img src="../../assets/figures/vendor_decomposition.png" alt="Stacked bar showing convert, library call and densify shares of the vendor path">
+    <img src="../../assets/figures/vendor_decomposition.png?v=16" alt="Stacked bar showing convert, library call and densify shares of the vendor path">
     <p class="figure-caption">Where the vendor path spends its time when format conversion is timed alongside the library call. On T4 the cuSPARSE call dominates; on MI300X most of the time is converting the result back to dense.</p>
 </div>
 <p>The two platforms spend their time in different places. On T4, the cuSPARSE call
@@ -187,13 +187,13 @@ this workload about five times faster than cuSPARSE. At the largest shape and
 on T4.</p>
 <h2>Result: dense wins everywhere</h2>
 <div class="figure">
-    <img src="../../assets/figures/fair_latency_by_sparsity.png" alt="Latency against sparsity for four paths on T4 and MI300X, log scale">
+    <img src="../../assets/figures/fair_latency_by_sparsity.png?v=16" alt="Latency against sparsity for four paths on T4 and MI300X, log scale">
     <p class="figure-caption">Median latency of all four paths at the 2048x128x2048 attention score shape, log scale. Dense torch.matmul is lowest at every sparsity level on both platforms.</p>
 </div>
 <p>Sixty measured points — six shapes, five sparsity levels, two platforms.
 <code>torch.matmul</code> is the fastest path in all sixty.</p>
 <div class="figure">
-    <img src="../../assets/figures/dense_vs_outer_heatmap.png" alt="Heatmap of dense speedup over outer-product across shapes and sparsity levels">
+    <img src="../../assets/figures/dense_vs_outer_heatmap.png?v=16" alt="Heatmap of dense speedup over outer-product across shapes and sparsity levels">
     <p class="figure-caption">How many times faster dense torch.matmul is than the outer-product kernel, across all 60 measured points. On MI300X the 1.5-1.8x values reflect shapes too small to saturate the device; see Limitations.</p>
 </div>
 <p>The margin over my best Triton kernel runs from 1.3x to 3.7x.</p>

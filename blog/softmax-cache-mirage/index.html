@@ -14,9 +14,9 @@
     <link rel="alternate" type="application/rss+xml" title="Midia Reshadi" href="https://midiareshadi.github.io/feed.xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="../../css/style.css?v=14">
+    <link rel="stylesheet" href="../../css/style.css?v=16">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Comic+Neue:wght@700&display=swap" rel="stylesheet">
-    <script defer src="../../js/site.js?v=14"></script>
+    <script defer src="../../js/site.js?v=16"></script>
 </head>
 <body>
     <button id="floating-toggle" onclick="toggleSidebar()" title="Show sidebar">
@@ -98,7 +98,7 @@ practical ceiling.</p>
 <p>The L4 reached 230 GB/s, about 77% of its 300 GB/s rating. The MI300X reached
 roughly 3,880 GB/s against a 5,300 GB/s spec, a near-identical 73%.</p>
 <div class="figure">
-    <img src="../../assets/figures/sm-spec-vs-measured.svg" alt="Spec-sheet bandwidth against what a plain copy actually reaches, on both GPUs.">
+    <img src="../../assets/figures/sm-spec-vs-measured.svg?v=16" alt="Spec-sheet bandwidth against what a plain copy actually reaches, on both GPUs.">
     <p class="figure-caption">Spec-sheet bandwidth against what a plain copy actually reaches, on both GPUs.</p>
 </div>
 <p>Both cards deliver about three quarters of the sticker number. That gap is
@@ -233,7 +233,7 @@ underutilisation drags the number down even though the data is fully cached. The
 cache pushes the number up and starvation pushes it down; only past ~30 MB do
 both effects clear and the figure becomes a clean HBM measurement.</p>
 <div class="figure">
-    <img src="../../assets/figures/sm-cache-mirage.svg" alt="Percentage of measured peak bandwidth against tensor size. In the shaded region the data fits in cache, so the numbers describe the cache and can pass 100%. Once the data spills cache, the two kernels agree.">
+    <img src="../../assets/figures/sm-cache-mirage.svg?v=16" alt="Percentage of measured peak bandwidth against tensor size. In the shaded region the data fits in cache, so the numbers describe the cache and can pass 100%. Once the data spills cache, the two kernels agree.">
     <p class="figure-caption">Percentage of measured peak bandwidth against tensor size. In the shaded region the data fits in cache, so the numbers describe the cache and can pass 100%. Once the data spills cache, the two kernels agree.</p>
 </div>
 <p>Inside the shaded region the tensor fits in cache and the numbers describe the
@@ -299,7 +299,7 @@ is missing: nothing on this GPU crosses 100%. The L4's cache mirage does not
 appear at all, even though I sampled densely across the MI300X's much larger
 cache.</p>
 <div class="figure">
-    <img src="../../assets/figures/sm-two-gpus.svg" alt="The same simple kernel on both GPUs. Past each dotted line the data no longer fits that GPU's cache. The L4 reaches its limit; the MI300X flattens at about half of its own.">
+    <img src="../../assets/figures/sm-two-gpus.svg?v=16" alt="The same simple kernel on both GPUs. Past each dotted line the data no longer fits that GPU's cache. The L4 reaches its limit; the MI300X flattens at about half of its own.">
     <p class="figure-caption">The same simple kernel on both GPUs. Past each dotted line the data no longer fits that GPU's cache. The L4 reaches its limit; the MI300X flattens at about half of its own.</p>
 </div>
 <p>Two conclusions follow. First, this is not a code deficiency: when the vendor

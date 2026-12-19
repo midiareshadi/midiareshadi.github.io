@@ -237,12 +237,12 @@ def render_feed(data):
 # --------------------------------------------------------------------------
 
 FIG_TMPL = ('<div class="figure">\n'
-            '    <img src="{prefix}assets/figures/{src}" alt="{alt}">\n'
+            '    <img src="{prefix}assets/figures/{src}{q}" alt="{alt}">\n'
             '    <p class="figure-caption">{caption}</p>\n'
             "</div>")
 
 
-def render_body(md_text, figures, prefix="../../"):
+def render_body(md_text, figures, prefix="../../", asset_version=None):
     """Markdown source -> post body HTML, with figure placeholders expanded."""
     import markdown
     lines = md_text.splitlines()
@@ -252,7 +252,8 @@ def render_body(md_text, figures, prefix="../../"):
     body = "\n".join(lines[1:]).lstrip("\n")
     html = markdown.markdown(body, extensions=["tables", "fenced_code"])
     for f in figures:
-        block = FIG_TMPL.format(prefix=prefix, src=f["src"],
+        q = f'?v={asset_version}' if asset_version else ''
+        block = FIG_TMPL.format(prefix=prefix, src=f["src"], q=q,
                                 alt=f.get("alt") or f["caption"],
                                 caption=f["caption"])
         html = html.replace(f'<p>{f["placeholder"]}</p>', block)
@@ -272,7 +273,8 @@ def _meta_line(post):
 
 def render_post_page(data, post, md_text):
     prefix = "../../"
-    title, body = render_body(md_text, post.get("figures", []), prefix)
+    title, body = render_body(md_text, post.get("figures", []), prefix,
+                              data["site"].get("asset_version"))
     nav = render_series_nav(data, post, prefix)
     return "\n".join([
         "<!DOCTYPE html>",

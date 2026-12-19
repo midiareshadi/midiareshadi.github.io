@@ -14,9 +14,9 @@
     <link rel="alternate" type="application/rss+xml" title="Midia Reshadi" href="https://midiareshadi.github.io/feed.xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="../../css/style.css?v=14">
+    <link rel="stylesheet" href="../../css/style.css?v=16">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Comic+Neue:wght@700&display=swap" rel="stylesheet">
-    <script defer src="../../js/site.js?v=14"></script>
+    <script defer src="../../js/site.js?v=16"></script>
 </head>
 <body>
     <button id="floating-toggle" onclick="toggleSidebar()" title="Show sidebar">
@@ -101,7 +101,7 @@
 </ul>
 <p>Here is the surprise. When you install a specific version of the front part, it then downloads the back part from the <strong>latest development branch</strong> — not from the version you picked. I checked this directly: I installed v0.2.0 and, separately, v0.2.1. Both downloaded the <strong>same</strong> back part (the same commit, dated July 4).</p>
 <div class="figure">
-    <img src="../../assets/figures/omt-provenance-trap.svg" alt="Two version tags both fetch the same backend commit from the latest branch">
+    <img src="../../assets/figures/omt-provenance-trap.svg?v=16" alt="Two version tags both fetch the same backend commit from the latest branch">
     <p class="figure-caption">The front part is version-tagged, but it downloads the back part from the latest branch. So two version tags can give you the same backend — or different ones on different days.</p>
 </div>
 <p>So "cuda-oxide v0.2.1" does not tell you which compiler you have. Two people who both install "v0.2.1" on different days can get different GPU code. The only thing that truly identifies the compiler is the <strong>backend commit and its date</strong>.</p>
@@ -113,7 +113,7 @@
 <p><strong>2. Code size: mixed.</strong> Two kernels (vecadd, gather) got much smaller — about 42% fewer instructions. But the reduction kernel got a little bigger. The extra instructions there are one-time loop setup, not the main work, so this is likely fine. So "smaller" is not a simple yes for every kernel.</p>
 <p><strong>3. A safety check disappeared.</strong> This is the important one, so it gets its own section.</p>
 <div class="figure">
-    <img src="../../assets/figures/omt-three-kernels.svg" alt="Table: addressing improved on all three kernels; size mixed; gather bounds check dropped">
+    <img src="../../assets/figures/omt-three-kernels.svg?v=16" alt="Table: addressing improved on all three kernels; size mixed; gather bounds check dropped">
     <p class="figure-caption">Older build vs newer build across the three kernels. Addressing improved everywhere; size is mixed; the gather bounds check was dropped.</p>
 </div>
 <h2>The safety check that disappeared</h2>
@@ -126,7 +126,7 @@
 <li><strong>The newer build (July, development branch):</strong> the memory checker reported an <strong>invalid read</strong> — the program read memory about 4 megabytes past the end of the array. NVIDIA's tool confirmed it.</li>
 </ul>
 <div class="figure">
-    <img src="../../assets/figures/omt-safety-contrast.svg" alt="Same program: older build 0 errors, newer build invalid out-of-bounds read">
+    <img src="../../assets/figures/omt-safety-contrast.svg?v=16" alt="Same program: older build 0 errors, newer build invalid out-of-bounds read">
     <p class="figure-caption">The same safe-Rust program with one out-of-range index. The older build guards the access (0 errors); the newer build reads ~4 MB out of bounds (invalid read). Reported as issue #396.</p>
 </div>
 <p>Same safe-Rust program. One build is safe. The other reads memory it should not.</p>
