@@ -14,9 +14,9 @@
     <link rel="alternate" type="application/rss+xml" title="Midia Reshadi" href="https://midiareshadi.github.io/feed.xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="../../css/style.css?v=16">
+    <link rel="stylesheet" href="../../css/style.css?v=17">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Comic+Neue:wght@700&display=swap" rel="stylesheet">
-    <script defer src="../../js/site.js?v=16"></script>
+    <script defer src="../../js/site.js?v=17"></script>
 </head>
 <body>
     <button id="floating-toggle" onclick="toggleSidebar()" title="Show sidebar">
@@ -90,7 +90,7 @@
 <p>To separate them, I need a Rust compiler that uses the <strong>other</strong> backend. That compiler is <strong>rust-cuda</strong> (the Rust-GPU project's <code>rustc_codegen_nvvm</code>). It compiles Rust, but it lowers the code through NVIDIA's libNVVM, the same backend family that nvcc uses.</p>
 <p>Now the four compilers form a clean 2×2 grid. This grid is the whole point of this post. If I see an effect, I can now ask: does it follow the <strong>row</strong> (the language) or the <strong>column</strong> (the backend)?</p>
 <div class="figure">
-    <img src="../../assets/figures/rco-2x2.svg?v=16" alt="The 2x2 grid: Rust and C++ rows, upstream LLVM and libNVVM columns, with the four compilers cuda-oxide, rust-cuda, clang, nvcc">
+    <img src="../../assets/figures/rco-2x2.svg?v=17" alt="The 2x2 grid: Rust and C++ rows, upstream LLVM and libNVVM columns, with the four compilers cuda-oxide, rust-cuda, clang, nvcc">
     <p class="figure-caption">The four compilers as a 2×2. Each column shares a backend; each row shares a language. cuda-oxide is highlighted because it is the only cell that uses generic addressing — a behavior not shared by the other Rust compiler or the other upstream-LLVM compiler.</p>
 </div>
 <p>Quick note for context: the rust-cuda team itself says libNVVM has private optimizations that the upstream LLVM PTX backend does not, and that this can matter on bigger kernels. So a backend effect is plausible in advance. My job is to check what the data actually shows.</p>
@@ -125,7 +125,7 @@
 </ul>
 <p>So here are two compilers, both "safe Rust to GPU", that make opposite choices on the exact case where it matters most: an index the compiler cannot prove. rust-cuda checks the index at runtime and traps if it is out of range; cuda-oxide does not check it. If you care about catching out-of-range GPU reads, this difference is important, and it is easy to miss.</p>
 <div class="figure">
-    <img src="../../assets/figures/rco-gather-static.svg?v=16" alt="Bar chart of PTX instruction counts for gather: oxide 64, rustcuda 36, clang 25, nvcc 26">
+    <img src="../../assets/figures/rco-gather-static.svg?v=17" alt="Bar chart of PTX instruction counts for gather: oxide 64, rustcuda 36, clang 25, nvcc 26">
     <p class="figure-caption">gather is the kernel with the largest difference in the emitted code: cuda-oxide emits about 2.5× the instructions of the C++ compilers, and rust-cuda adds two bounds-check traps for the data-dependent read. Yet at runtime all four were equal within measurement noise (about 5694 µs), because this kernel waits on memory.</p>
 </div>
 <h2>Finding 3: speed — careful with this one</h2>
@@ -134,7 +134,7 @@
 <p>I do <strong>not</strong> report these as exact tiny percentages. The differences are smaller than the timing noise, so the honest statement is "the same within noise".</p>
 <p><strong>Compute-bound kernel (reduction): a small, real gap, cause unknown.</strong> reduction does real work per thread, so the code quality can reach the clock. To measure it well, I locked the GPU clock at 2040 MHz and used many more repeats. The two C++ compilers are about 3 to 5 percent faster than the two Rust compilers. This order was stable across repeated runs, and even the fastest single runs (the minimums) do not overlap between the C++ group and the Rust group. So the gap looks real, not just noise.</p>
 <div class="figure">
-    <img src="../../assets/figures/rco-reduction.svg?v=16" alt="Bar chart of reduction median microseconds per launch: nvcc 337, clang 344, oxide 351, rustcuda 354">
+    <img src="../../assets/figures/rco-reduction.svg?v=17" alt="Bar chart of reduction median microseconds per launch: nvcc 337, clang 344, oxide 351, rustcuda 354">
     <p class="figure-caption">reduction median time per launch (locked clock, 50 rounds × 200 reps). The two C++ compilers are a little faster than the two Rust compilers. Note: the axis starts at 320 µs to make the small gap visible. The cause is not established, and it is not a pure backend effect — if it were, the two libNVVM tools (nvcc and rust-cuda) would group together, and they do not.</p>
 </div>
 <p>But I want to be honest about two things:</p>

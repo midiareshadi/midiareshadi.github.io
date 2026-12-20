@@ -91,10 +91,11 @@ itself is 86% of the total — the library is genuinely the bottleneck. On
 MI300X, rocSPARSE is fast, and 73% of the time goes to converting the sparse
 result back to dense.
 
-This has a consequence worth stating directly. Measured fairly, rocSPARSE runs
-this workload about five times faster than cuSPARSE. At the largest shape and
-70% sparsity, `vendor_prepared` is 1,338 microseconds on MI300X against 34,918
-on T4.
+This has a consequence worth stating directly. Measured fairly, rocSPARSE is
+faster than cuSPARSE at every shape and sparsity level tested, but by a margin
+that varies widely: a median of 1.8x, rising to 26x at the largest shape and
+70% sparsity, where `vendor_prepared` is 1,338 microseconds on MI300X against
+34,918 on T4.
 
 ## Result: dense wins everywhere
 

@@ -14,9 +14,9 @@
     <link rel="alternate" type="application/rss+xml" title="Midia Reshadi" href="https://midiareshadi.github.io/feed.xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="../../css/style.css?v=16">
+    <link rel="stylesheet" href="../../css/style.css?v=17">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Comic+Neue:wght@700&display=swap" rel="stylesheet">
-    <script defer src="../../js/site.js?v=16"></script>
+    <script defer src="../../js/site.js?v=17"></script>
 </head>
 <body>
     <button id="floating-toggle" onclick="toggleSidebar()" title="Show sidebar">
@@ -93,7 +93,7 @@
 <p>This changes the math. The cache is 48 MB. But softmax does not use it for input alone. It uses it for input <em>and</em> output together. The input and output are the same size. So when the input is 24 MB, the output is also 24 MB, and together they are 48 MB, and the cache is completely full. Grow the input a little more, and input plus output no longer fit. The cache overflows, and the speed falls off the cliff.</p>
 <p>That is why the cliff comes at about 27 MB of input, not at 48 MB. The 48 MB cache was never holding just the input. It was holding input and output, each taking half.</p>
 <div class="figure">
-    <img src="../../assets/figures/cc-concept.svg?v=16" alt="The cache as a fixed box. Read-write must hold input and output together, so input can only reach about half the cache before it overflows. Read-only holds input alone, so input can reach the whole cache — and the cliff moves to twice the size.">
+    <img src="../../assets/figures/cc-concept.svg?v=17" alt="The cache as a fixed box. Read-write must hold input and output together, so input can only reach about half the cache before it overflows. Read-only holds input alone, so input can reach the whole cache — and the cliff moves to twice the size.">
     <p class="figure-caption">The cache as a fixed box. Read-write must hold input and output together, so input can only reach about half the cache before it overflows. Read-only holds input alone, so input can reach the whole cache — and the cliff moves to twice the size.</p>
 </div>
 <p>The picture shows the idea. On the left, the read-write case: the cache box holds two blocks, input and output. Each can only grow to about 24 MB before the box is full. On the right, a different case: only input, no output. With no output taking half the box, the input alone can grow to almost 48 MB before the box is full, twice as far.</p>
@@ -102,7 +102,7 @@
 <p>I wrote a new kernel that only reads. It reads the full input row, but it writes almost nothing, just one small number per row instead of a full output. With almost no output, only the input uses the cache. If my idea was right, this read-only kernel should stay fast up to about 48 MB of input, twice as far as the normal read-write kernel.</p>
 <p>I ran both kernels across many sizes and measured where each one hit its cliff.</p>
 <div class="figure">
-    <img src="../../assets/figures/cc-rw-vs-ro.svg?v=16" alt="Input bandwidth as a percentage of measured peak, against input size. The read-write kernel cliffs at about 27 MB; the read-only kernel stays fast until about 55 MB — almost exactly double, because removing the output frees half the cache.">
+    <img src="../../assets/figures/cc-rw-vs-ro.svg?v=17" alt="Input bandwidth as a percentage of measured peak, against input size. The read-write kernel cliffs at about 27 MB; the read-only kernel stays fast until about 55 MB — almost exactly double, because removing the output frees half the cache.">
     <p class="figure-caption">Input bandwidth as a percentage of measured peak, against input size. The read-write kernel cliffs at about 27 MB; the read-only kernel stays fast until about 55 MB — almost exactly double, because removing the output frees half the cache.</p>
 </div>
 <p>The result is clear. The read-write kernel (brown) hits its cliff at about 27 MB of input. The read-only kernel (green) stays fast much longer and hits its cliff at about 55 MB, almost exactly two times bigger.</p>

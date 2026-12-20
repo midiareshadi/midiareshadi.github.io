@@ -14,9 +14,9 @@
     <link rel="alternate" type="application/rss+xml" title="Midia Reshadi" href="https://midiareshadi.github.io/feed.xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="../../css/style.css?v=16">
+    <link rel="stylesheet" href="../../css/style.css?v=17">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Comic+Neue:wght@700&display=swap" rel="stylesheet">
-    <script defer src="../../js/site.js?v=16"></script>
+    <script defer src="../../js/site.js?v=17"></script>
 </head>
 <body>
     <button id="floating-toggle" onclick="toggleSidebar()" title="Show sidebar">
@@ -105,7 +105,7 @@
 <p>It is also the harder one to check, for a reason worth explaining.</p>
 <p>MMA is not a normal operation where one thread does one calculation. Instead, all 32 threads in a group work together to multiply the matrices. The catch is that each thread must hold a specific small piece of each matrix, in a specific place, before the instruction runs. The pattern of "which thread holds which piece" is fixed by the hardware, and it is not obvious. This pattern is called the fragment layout.</p>
 <div class="figure">
-    <img src="../../assets/figures/fp8-fragment-layout.svg?v=16" alt="A simplified picture of the idea: the matrix is split across all 32 threads of a group, each holding specific cells. The real pattern is more intricate, but the point is the same: every piece must land in exactly the right place, or the result is wrong.">
+    <img src="../../assets/figures/fp8-fragment-layout.svg?v=17" alt="A simplified picture of the idea: the matrix is split across all 32 threads of a group, each holding specific cells. The real pattern is more intricate, but the point is the same: every piece must land in exactly the right place, or the result is wrong.">
     <p class="figure-caption">A simplified picture of the idea: the matrix is split across all 32 threads of a group, each holding specific cells. The real pattern is more intricate, but the point is the same: every piece must land in exactly the right place, or the result is wrong.</p>
 </div>
 <p>This makes testing tricky. If I arrange the input pieces in the wrong layout, I will get wrong results, but the wrong results would be my fault, not the tool's. So I had to get the layout exactly right, or the test would be meaningless. I worked it out from the hardware's specification and used known input values so I could check every output.</p>
