@@ -5,8 +5,21 @@
     <link>https://midiareshadi.github.io/</link>
     <description>Independent GPU kernel research. Benchmarks and low-level analysis on NVIDIA and AMD hardware, including the experiments that reject my own hypotheses.</description>
     <language>en</language>
-    <lastBuildDate>Tue, 17 Nov 2026 19:19:10 +0000</lastBuildDate>
+    <lastBuildDate>Fri, 25 Dec 2026 18:54:33 +0000</lastBuildDate>
     <atom:link href="https://midiareshadi.github.io/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>Dandelion: a faster radiotherapy dose calculation</title>
+      <link>https://midiareshadi.github.io/blog/dandelion/</link>
+      <guid isPermaLink="true">https://midiareshadi.github.io/blog/dandelion/</guid>
+      <pubDate>Tue, 01 Dec 2026 00:00:00 +0000</pubDate>
+      <description>Radiotherapy planning multiplies a large sparse matrix by a vector again and again. Reading a third less data barely helped, because on the L4 and T4 the kernel was also waiting for 64-bit arithmetic. With less 64-bit work it runs 1.9x to 2.3x faster than the repeatable cuSPARSE algorithm, on real patient matrices. 3 figures.</description>
+      <category>SpMV</category>
+      <category>CUDA</category>
+      <category>FP64</category>
+      <category>radiotherapy</category>
+      <category>L4</category>
+      <category>T4</category>
+    </item>
     <item>
       <title>FP8 on Ada with cuda-oxide, checked on real silicon</title>
       <link>https://midiareshadi.github.io/blog/fp8-ada/</link>

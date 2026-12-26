@@ -66,6 +66,23 @@
     </div>
         <ul class="post-list">
             <li class="post-item">
+                <p class="post-date">December 2026</p>
+                <p class="post-title">
+                    <a href="/blog/dandelion/">
+                        Dandelion: a faster radiotherapy dose calculation
+                    </a>
+                </p>
+                <p class="post-desc">Radiotherapy planning multiplies a large sparse matrix by a vector again and again. Reading a third less data barely helped, because on the L4 and T4 the kernel was also waiting for 64-bit arithmetic. With less 64-bit work it runs 1.9x to 2.3x faster than the repeatable cuSPARSE algorithm, on real patient matrices. 3 figures.</p>
+                <div class="post-tags">
+                    <span class="tag">SpMV</span>
+                    <span class="tag">CUDA</span>
+                    <span class="tag">FP64</span>
+                    <span class="tag">radiotherapy</span>
+                    <span class="tag">L4</span>
+                    <span class="tag">T4</span>
+                </div>
+            </li>
+            <li class="post-item">
                 <p class="post-date">August 2026</p>
                 <p class="post-title">
                     <a href="/blog/fp8-ada/">

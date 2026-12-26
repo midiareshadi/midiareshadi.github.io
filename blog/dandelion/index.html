@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dandelion: a faster radiotherapy dose calculation — Midia Reshadi</title>
+    <meta name="description" content="Radiotherapy planning multiplies a large sparse matrix by a vector again and again. Reading a third less data barely helped, because on the L4 and T4 the kernel was also waiting for 64-bit arithmetic. With less 64-bit work it runs 1.9x to 2.3x faster than the repeatable cuSPARSE algorithm, on real patient matrices. 3 figures.">
+    <link rel="canonical" href="https://midiareshadi.github.io/blog/dandelion/">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://midiareshadi.github.io/blog/dandelion/">
+    <meta property="og:title" content="Dandelion: a faster radiotherapy dose calculation — Midia Reshadi">
+    <meta property="og:description" content="Radiotherapy planning multiplies a large sparse matrix by a vector again and again. Reading a third less data barely helped, because on the L4 and T4 the kernel was also waiting for 64-bit arithmetic. With less 64-bit work it runs 1.9x to 2.3x faster than the repeatable cuSPARSE algorithm, on real patient matrices. 3 figures.">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="alternate" type="application/rss+xml" title="Midia Reshadi" href="https://midiareshadi.github.io/feed.xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="../../css/style.css?v=17">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Comic+Neue:wght@700&display=swap" rel="stylesheet">
+    <script defer src="../../js/site.js?v=17"></script>
+</head>
+<body>
+    <button id="floating-toggle" onclick="toggleSidebar()" title="Show sidebar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+    </button>
+    <aside class="sidebar">
+        <div class="sidebar-head">
+            <button class="sidebar-toggle" onclick="toggleSidebar()" title="Toggle sidebar">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+            </button>
+            <p class="sidebar-brand">&#9998; Midia Reshadi's Blog</p>
+        </div>
+        <ul class="sidebar-nav">
+            <li><a href="../../index.html">&#8962; Home</a></li>
+        </ul>
+        <div class="sidebar-links">
+            <a href="https://github.com/midiareshadi" target="_blank" rel="noopener">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" class="sidebar-icon"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+                GitHub
+            </a>
+            <a href="https://www.linkedin.com/in/midia-reshadi/" target="_blank" rel="noopener">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" class="sidebar-icon"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                LinkedIn
+            </a>
+            <a href="https://scholar.google.com/citations?user=gVWj19kAAAAJ&hl=en" target="_blank" rel="noopener">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" class="sidebar-icon"><path d="M12 24a7 7 0 1 1 0-14 7 7 0 0 1 0 14zm0-24L0 9.5l4.838 3.94A8 8 0 0 1 12 10a8 8 0 0 1 7.162 3.44L24 9.5z"/></svg>
+                Google Scholar
+            </a>
+            <a href="https://rust-lang.zulipchat.com/#user/818806" target="_blank" rel="noopener">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" class="sidebar-icon"><path d="M2 5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-6 4V5z"/></svg>
+                Zulip (rust-lang)
+            </a>
+        </div>
+        <div class="sidebar-figure">
+            <img src="../../assets/figures/butterfly-tags.png" width="530" height="367"
+                 alt="A butterfly made from the topics on this blog: GPU, kernel, CUDA, Triton, Rust, cuda-oxide, PTX, SASS, MI300X and more">
+        </div>
+    </aside>
+    <main class="main">
+        <article>
+            <header class="post-header">
+                <h1>Dandelion: a faster radiotherapy dose calculation</h1>
+                <p class="post-meta">December 2026 &middot; ~9 min read &middot; <a href="https://github.com/midiareshadi/dandelion" target="_blank" rel="noopener">code</a></p>
+            </header>
+            <div class="post-content">
+<p style="font-style: italic; font-size: 17px; text-align: center;">A small attempt to bring a touch of <span style="color:#c0392b">c</span><span style="color:#b9550a">o</span><span style="color:#94700a">l</span><span style="color:#2e7d52">o</span><span style="color:#0066cc">u</span><span style="color:#7a4fc0">r</span> to the lives of those whose worlds have turned <span style="color:#000000">g</span><span style="color:#3d3d3d">r</span><span style="color:#6b6b6b">e</span><span style="color:#949494">y</span>.</p>
+
+<h2>The problem</h2>
+<p>Before a patient gets radiotherapy, software must plan the treatment. It decides how strong each small part of each beam should be. The goal is to give enough dose to the tumour, and as little as possible to the healthy tissue around it.</p>
+<p>There is no direct way to find the best plan. The software tries one, calculates the dose in the body, improves the plan, and calculates again. This can happen many times, so a faster dose calculation helps the whole process.</p>
+<p>The calculation itself looks simple:</p>
+<pre><code>dose = A * x
+</code></pre>
+<p>Here <code>x</code> says how strong each part of the beams is. <code>A</code> is a large matrix. Each row is one small point in the body, and each column is one small part of a beam. Most points get dose from only a few beam parts, or from none, so most of the matrix is zero. This is called a sparse matrix-vector product.</p>
+<p>I started from a paper by <a href="https://arxiv.org/abs/2103.09683">Liu et al.</a> from 2021. They wrote a GPU kernel for exactly this product. It stores the matrix values in 16 bits to save memory, and does the arithmetic in 64 bits to stay accurate. It also gives the same bits on every run, which matters for medical software. I did not find public code, so I wrote my own version from the paper.</p>
+<p>This post is about how I made that kernel faster. I call the result Dandelion.</p>
+<p>I used two GPUs that are relatively affordable and easy to access: the NVIDIA L4 and T4. The matrices come from real patient cases in the public <a href="https://doi.org/10.1186/2047-217X-3-37">CORT dataset</a>: one prostate case and one liver case. The liver matrix has 104 million nonzero values.</p>
+<h2>The obvious idea</h2>
+<p>A sparse product reads a lot of data and does little arithmetic with it. So the usual rule is: the kernel waits for memory. To make it faster, read less data.</p>
+<p>There was an easy way to do that. For each nonzero value, the kernel reads two things: the value (2 bytes) and its column number (4 bytes). But these matrices have fewer than 4,000 columns. A column number fits in 2 bytes.</p>
+<p>So 6 bytes become 4. If the kernel really waits for memory, it should run almost 1.5 times faster.</p>
+<p>It did not:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>L4 prostate</th>
+<th>L4 liver</th>
+<th>T4 prostate</th>
+<th>T4 liver</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Speedup with small column numbers</td>
+<td>1.17x</td>
+<td>1.16x</td>
+<td>1.03x</td>
+<td>1.03x</td>
+</tr>
+</tbody>
+</table>
+<p>On the T4, I removed about a third of the data and gained almost nothing.</p>
+<h2>The clue</h2>
+<p>I measured how fast each GPU can read its memory, and compared the kernel with that limit:</p>
+<table>
+<thead>
+<tr>
+<th>Share of read bandwidth used</th>
+<th>L4 prostate</th>
+<th>L4 liver</th>
+<th>T4 prostate</th>
+<th>T4 liver</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Original kernel</td>
+<td>62%</td>
+<td>56%</td>
+<td>33%</td>
+<td>31%</td>
+</tr>
+<tr>
+<td>With small column numbers</td>
+<td>50%</td>
+<td>45%</td>
+<td>23%</td>
+<td>22%</td>
+</tr>
+</tbody>
+</table>
+<p>A kernel that waits for memory uses almost all of the bandwidth, because it takes data as fast as the memory can deliver it. My kernel did not do that. On the T4, it used only about a third.</p>
+<p>After the change, the share went down even more. The kernel had less data to read, but it did not run much faster, so the memory simply had less to do. This told me that the memory was not the main problem. Something else was holding the kernel back.</p>
+<h2>The test</h2>
+<p>My next suspect was the arithmetic. The L4 and T4 are not built for 64-bit math: the L4 runs it 64 times slower than 32-bit math, and the T4 32 times slower. Normally this does not matter for a sparse product, because there is so little arithmetic. But maybe here it did.</p>
+<p>I tested it directly. More than 80% of the rows in these matrices contain only zeros, so I first left those rows out. Then I changed only the arithmetic, from 64-bit to 32-bit. The matrix data stayed exactly the same.</p>
+<p>It ran 1.4x to 1.5x faster on the L4, and 1.8x to 1.9x faster on the T4.</p>
+<p>So the kernel was not only waiting for memory. It was also waiting for the few 64-bit units on the chip.</p>
+<p>The easy fix would be to stay with 32-bit arithmetic. But the largest error in any dose value then grows from about 5e-15 to about 2e-7, and I wanted to keep the accuracy of the original. So the question became: can I keep the 64-bit results, but do less 64-bit work?</p>
+<h2>Where the 64-bit work hides</h2>
+<p>The biggest surprise was <em>where</em> this work comes from.</p>
+<p>A GPU runs threads in groups of 32. The original kernel gives a whole group to every row. Each thread multiplies some of the values and keeps its own partial sum. At the end, the 32 partial sums must become one number, and that takes 5 more rounds of 64-bit additions.</p>
+<p>For a long row, 5 extra rounds are nothing. But these rows are short. In the liver matrix, a typical row has 36 values. With 32 threads, that is 2 rounds of real work, and then 5 rounds just to combine the result.</p>
+<p>So I gave short rows fewer threads. With 8 threads, the same row needs 5 rounds of real work and 3 rounds to combine. And now one group of 32 threads can work on four rows at the same time.</p>
+<div class="figure">
+    <img src="../../assets/figures/dd-rounds.svg?v=17" alt="Four rows of 36 values take 28 rounds with 32 threads per row, and 8 rounds with 8 threads per row">
+    <p class="figure-caption">Each block is one round of 64-bit work. With 32 threads per row, most rounds only combine partial sums. With 8 threads per row, four rows share one group of threads.</p>
+</div>
+<p>For four typical rows, 28 rounds become 8. To make this possible, I sort the rows by length once, before the first calculation. Then rows with the same number of threads sit next to each other.</p>
+<p>There was a second hidden cost. Every matrix value is stored in 16 bits and must become a 64-bit number before it is used. The normal conversion seems to use the same busy 64-bit units. But for normal numbers, this conversion is only moving bits to new places and correcting the exponent. Integer instructions can do that, and the GPU has plenty of units for them. I checked it for every normal 16-bit value, and the result is always exact.</p>
+<div class="figure">
+    <img src="../../assets/figures/dd-steps.svg?v=17" alt="Bar charts of cumulative speedup after four steps, for two matrices on the L4 and T4, ending between 2.03x and 2.37x">
+    <p class="figure-caption">Speedup over my version of the Liu 2021 kernel, after each step. The last bar is the final kernel. The dashed line is the original speed.</p>
+</div>
+<h2>Was it really the 64-bit work?</h2>
+<p>Fewer threads per row could also help for another reason, so I wanted a control. I made the same change in the 32-bit version of the kernel, where the arithmetic is cheap. If the gain comes from saving 64-bit work, it should mostly disappear there.</p>
+<table>
+<thead>
+<tr>
+<th>Gain from fewer threads</th>
+<th>L4 prostate</th>
+<th>L4 liver</th>
+<th>T4 prostate</th>
+<th>T4 liver</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>With 64-bit arithmetic</td>
+<td>1.27x</td>
+<td>1.26x</td>
+<td>1.37x</td>
+<td>1.35x</td>
+</tr>
+<tr>
+<td>With 32-bit arithmetic</td>
+<td>1.00x</td>
+<td>1.04x</td>
+<td>1.17x</td>
+<td>1.20x</td>
+</tr>
+</tbody>
+</table>
+<p>On the L4 it almost disappears. On the T4 about half of it stays. So the explanation is mostly right, but not complete: on the T4, using threads better also helps for other reasons.</p>
+<p>One caution about the L4: there, the 32-bit version already used about 85% of the read bandwidth, so it had little room to improve. That makes the T4 the cleaner test.</p>
+<h2>The first idea, again</h2>
+<p>Now back to the small column numbers, the idea that disappointed me at the start. In the new kernel, I switched them off and on again.</p>
+<div class="figure">
+    <img src="../../assets/figures/dd-index-gain.svg?v=17" alt="Gain from 16-bit indices: 17, 16, 3 and 3 percent in the original kernel, and 43, 43, 18 and 11 percent after reducing the 64-bit work">
+    <p class="figure-caption">How much faster the kernel gets when column numbers take 16 bits instead of 32. The change is the same in both cases. Only the rest of the kernel is different.</p>
+</div>
+<p>The same change that gave 17% on the L4 now gives 43%. The new kernel uses about 84% of the L4's read bandwidth, so now it really is waiting for memory, and reading less data finally pays.</p>
+<p>The idea was never bad. It was only too early. It could not help much while another limit was in the way.</p>
+<p>On the T4 the gain also grew, but less. The new kernel uses only about half of the T4's bandwidth, and the 32-bit version is still faster there. So on the T4, some of the 64-bit limit is still present.</p>
+<h2>The result</h2>
+<p>Here is Dandelion against three others: my version of the Liu kernel, and two algorithms from cuSPARSE, NVIDIA's own library. ALG2 is repeatable, like Dandelion. ALG1 was not repeatable on these matrices.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Dandelion</th>
+<th>vs Liu</th>
+<th>vs ALG2</th>
+<th>vs ALG1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L4, prostate</td>
+<td>0.917 ms</td>
+<td>2.03x</td>
+<td>1.91x</td>
+<td>1.87x</td>
+</tr>
+<tr>
+<td>L4, liver</td>
+<td>1.978 ms</td>
+<td>2.30x</td>
+<td>2.04x</td>
+<td>2.02x</td>
+</tr>
+<tr>
+<td>T4, prostate</td>
+<td>1.386 ms</td>
+<td>2.37x</td>
+<td>2.27x</td>
+<td>2.01x</td>
+</tr>
+<tr>
+<td>T4, liver</td>
+<td>3.293 ms</td>
+<td>2.35x</td>
+<td>2.23x</td>
+<td>1.97x</td>
+</tr>
+</tbody>
+</table>
+<p>I left out the rows with only zeros for cuSPARSE too, because it runs faster that way. Each time is the median of 1000 runs. The T4 times are less stable: the median is 11% to 14% above the fastest run, against less than 1% on the L4.</p>
+<h2>What I would not claim</h2>
+<ul>
+<li><strong>This is not clinical software.</strong> It is a study of performance, and it must not be used to plan treatments.</li>
+<li><strong>Two patient cases are not many.</strong> The prostate case uses 20 of its 180 beams.</li>
+<li><strong>Sorting the rows costs time.</strong> On the L4 it takes 0.5 to 1.0 seconds per matrix, and pays off after about 500 calculations against ALG2.</li>
+<li><strong>It is only half of the work.</strong> Treatment planning usually also needs the product with the transposed matrix, which I did not build.</li>
+<li><strong>The parts are mostly known.</strong> Small indices, sorted rows and integer conversion have been used in other codes. As far as I know, the new part is showing that 64-bit arithmetic limits this dose kernel on real patient matrices, and combining these ideas to reduce that limit.</li>
+</ul>
+<h2>The takeaway</h2>
+<p>"Sparse kernels wait for memory" is a good rule, and I believed it here too. But it is a rule about the kernel <em>and</em> the GPU. On a GPU with few 64-bit units, a small amount of 64-bit arithmetic can be enough to break it.</p>
+<p>Two habits helped me. The first is to check how much bandwidth the kernel really uses. If it reads less data and does not get much faster, memory was not the main limit. The second is to change one thing at a time. Changing only the arithmetic showed the problem in one test.</p>
+<p>And do not throw away an idea because it failed once. Test it again after you remove the next limit.</p>
+<p>The code, the tests and all results are on <a href="https://github.com/midiareshadi/dandelion">GitHub</a>. One command downloads the data and repeats every measurement.</p>
+            </div>
+        </article>
+    </main>
+</body>
+</html>

@@ -387,6 +387,48 @@
           "url": "https://github.com/NVlabs/cuda-oxide"
         }
       ]
+    },
+    {
+      "slug": "dandelion",
+      "title": "Dandelion: a faster radiotherapy dose calculation",
+      "date_label": "December 2026",
+      "published": "2026-12-01",
+      "description": "Radiotherapy planning multiplies a large sparse matrix by a vector again and again. Reading a third less data barely helped, because on the L4 and T4 the kernel was also waiting for 64-bit arithmetic. With less 64-bit work it runs 1.9x to 2.3x faster than the repeatable cuSPARSE algorithm, on real patient matrices. 3 figures.",
+      "tags": [
+        "SpMV",
+        "CUDA",
+        "FP64",
+        "radiotherapy",
+        "L4",
+        "T4"
+      ],
+      "read_minutes": 9,
+      "figures": [
+        {
+          "placeholder": "FIGURE_ROUNDS",
+          "src": "dd-rounds.svg",
+          "caption": "Each block is one round of 64-bit work. With 32 threads per row, most rounds only combine partial sums. With 8 threads per row, four rows share one group of threads.",
+          "alt": "Four rows of 36 values take 28 rounds with 32 threads per row, and 8 rounds with 8 threads per row"
+        },
+        {
+          "placeholder": "FIGURE_STEPS",
+          "src": "dd-steps.svg",
+          "caption": "Speedup over my version of the Liu 2021 kernel, after each step. The last bar is the final kernel. The dashed line is the original speed.",
+          "alt": "Bar charts of cumulative speedup after four steps, for two matrices on the L4 and T4, ending between 2.03x and 2.37x"
+        },
+        {
+          "placeholder": "FIGURE_INDEX",
+          "src": "dd-index-gain.svg",
+          "caption": "How much faster the kernel gets when column numbers take 16 bits instead of 32. The change is the same in both cases. Only the rest of the kernel is different.",
+          "alt": "Gain from 16-bit indices: 17, 16, 3 and 3 percent in the original kernel, and 43, 43, 18 and 11 percent after reducing the 64-bit work"
+        }
+      ],
+      "links": [
+        {
+          "label": "code",
+          "url": "https://github.com/midiareshadi/dandelion"
+        }
+      ]
     }
   ]
 }
